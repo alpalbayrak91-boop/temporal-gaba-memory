@@ -16,6 +16,12 @@ from .engine import (
     vec_normalize,
     vec_sq_dist,
 )
+from .gaba_avalanche_guard import (
+    build_activation_sandpile_topology,
+    bulk_gaba_avalanche_guard,
+    propagate_memory_activation_with_gaba_guard,
+    simulate_controlled_avalanche_benchmark,
+)
 from .sunflower_frustration import (
     FindingRecord,
     FrustrationCutAuditor,
@@ -81,6 +87,11 @@ __all__ = [
     "vec_dot",
     "vec_normalize",
     "vec_sq_dist",
+    # Bulk GABA Dissipation Avalanche Guard (EYLEM-893-11301151)
+    "build_activation_sandpile_topology",
+    "bulk_gaba_avalanche_guard",
+    "propagate_memory_activation_with_gaba_guard",
+    "simulate_controlled_avalanche_benchmark",
     # Layer 2: Erdos-Rado Sunflower Pruner & Toulouse Spin-Glass Frustration Auditor
     "FindingRecord",
     "FrustrationCutAuditor",
