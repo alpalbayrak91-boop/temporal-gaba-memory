@@ -12,6 +12,8 @@ from operator import sub
 import re
 from typing import Dict, List, Mapping, Optional, Sequence, Tuple
 
+from .gaba_avalanche_guard import propagate_memory_activation_with_gaba_guard
+
 _TOKEN_RE = re.compile(r"[a-zA-Z0-9_]+")
 
 # 16 canonical Python AST node families for structural code fingerprinting.
@@ -121,7 +123,7 @@ def center_corpus_H(matrix: Sequence[Sequence[float]]) -> Tuple[List[List[float]
     for idx, row in enumerate(matrix):
         if len(row) != d:
             raise ValueError(f"Inconsistent vector dimension at row {idx}: {len(row)} != {d}")
-        rows.append(_require_finite_vector(row, f"matrix[{idx}]"))
+        rows.append(_require_finite_vector(row, f"matrix[{idx}]"))  # noqa: PERF401
     if d == 0:
         return [[] for _ in range(n)], []
     inv_n = 1.0 / float(n)
@@ -206,6 +208,9 @@ class MemoryConfig:
     hop1_boost: float = 0.011
     hop2_boost: float = 0.009
     pool_limit: int = 18
+    bulk_gaba_dissipation: int = 0
+    avalanche_load_scale: int = 100
+    avalanche_toppling_threshold: int = 25
 
     def __post_init__(self) -> None:
         for fname in (
@@ -238,6 +243,12 @@ class MemoryConfig:
             raise ValueError("lambda_div must lie in [0.0, 1.0].")
         if self.rrf_k <= 0.0 or self.pool_limit < 1:
             raise ValueError("rrf_k must be > 0 and pool_limit must be >= 1.")
+        if type(self.bulk_gaba_dissipation) is not int or self.bulk_gaba_dissipation < 0:
+            raise ValueError("bulk_gaba_dissipation must be a non-negative strict int.")
+        if type(self.avalanche_load_scale) is not int or self.avalanche_load_scale < 1:
+            raise ValueError("avalanche_load_scale must be a positive strict int.")
+        if type(self.avalanche_toppling_threshold) is not int or self.avalanche_toppling_threshold < 1:
+            raise ValueError("avalanche_toppling_threshold must be a positive strict int.")
 
 
 @dataclass
@@ -247,6 +258,7 @@ class RetrievalReport:
     vendi_vs2_centered: float
     min_eig_psd_guard: bool
     scores: Dict[str, float] = field(default_factory=dict)
+    avalanche_guard_report: Dict[str, object] = field(default_factory=dict)
 
 
 class TemporalGABAMemoryEngine:
@@ -433,17 +445,17 @@ class TemporalGABAMemoryEngine:
         for rk, idx in enumerate(top_d):
             rrf[idx] = rrf.get(idx, 0.0) + 1.0 / (self.cfg.rrf_k + rk)
 
-        # 2) 2-Hop Causal Temporal Expansion (monotonic in base RRF score)
-        seeds = sorted(rrf.keys(), key=lambda i: rrf[i], reverse=True)[:10]
-        cand_scores: Dict[int, float] = dict(rrf)
-        for s in seeds:
-            base_s = rrf[s]
-            for n1 in self.adj_out[s]:
-                hop1_sc = max(rrf.get(n1, 0.0), base_s * 0.72) + self.cfg.hop1_boost
-                cand_scores[n1] = max(cand_scores.get(n1, 0.0), hop1_sc)
-                for n2 in self.adj_out[n1]:
-                    hop2_sc = max(rrf.get(n2, 0.0), base_s * 0.64) + self.cfg.hop2_boost
-                    cand_scores[n2] = max(cand_scores.get(n2, 0.0), hop2_sc)
+        # 2) 2-Hop Causal Temporal Expansion coupled to gamma >= 1 Bulk GABA Avalanche Guard
+        cand_scores, guard_report = propagate_memory_activation_with_gaba_guard(
+            adj_out=self.adj_out,
+            seed_scores=rrf,
+            n_nodes=n,
+            hop1_boost=self.cfg.hop1_boost,
+            hop2_boost=self.cfg.hop2_boost,
+            bulk_gaba_dissipation=self.cfg.bulk_gaba_dissipation,
+            load_scale=self.cfg.avalanche_load_scale,
+            avalanche_toppling_threshold=self.cfg.avalanche_toppling_threshold,
+        )
 
         # 3) Temporal-Causal GABA Veto
         kept: List[Tuple[int, float]] = []
@@ -457,7 +469,7 @@ class TemporalGABAMemoryEngine:
         kept.sort(key=lambda pair: (pair[1], -pair[0]), reverse=True)
         pool = kept[: self.cfg.pool_limit]
         if not pool:
-            return RetrievalReport([], vetoed, 0.0, True, {})
+            return RetrievalReport([], vetoed, 0.0, True, {}, guard_report)
 
         pool_ids = [p[0] for p in pool]
         pool_scores = [p[1] for p in pool]
@@ -502,4 +514,5 @@ class TemporalGABAMemoryEngine:
             vendi_vs2_centered=round(vs2_final, 4),
             min_eig_psd_guard=psd_ok,
             scores=out_scores,
+            avalanche_guard_report=guard_report,
         )
