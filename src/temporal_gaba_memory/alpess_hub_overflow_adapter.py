@@ -1,7 +1,7 @@
 """Alpess 10-Hub Logistics Overflow Adapter for sandpile_avalanche_stability_gate.
 
-Work Item: EYLEM-892-11301151
-Topic: KONU-4-ONCU-ARGE-VITRIN
+Work Items: EYLEM-892-11301151 / KOMUTAN-KURTAR-90b7069a2f
+Topics: KONU-1-BULUT-OS / KONU-4-ONCU-ARGE-VITRIN
 Companion Test Suite: tests/test_alpess_hub_overflow_order_independence.py
 
 Primary Literature:
@@ -86,6 +86,31 @@ def evaluate_alpess_hub_overflow_gate(
     out["hub_loads_by_name"] = {HUB_NAMES[i]: stable_load[i] for i in range(N_HUBS)}
     out["mass_conserved"] = total_initial_mass == (total_stable_mass + dissipated_sink + dissipated_bulk)
     return out
+
+
+def deduplicate_dlq_worker_deliveries(
+    worker_events: Sequence[Tuple[str, int, int]],
+) -> Tuple[List[Tuple[int, int]], int]:
+    """Idempotently deduplicate Pit-Stop / DLQ retry worker deliveries by event token."""
+    seen_tokens = set()
+    unique_chunks: List[Tuple[int, int]] = []
+    suppressed = 0
+    for item in worker_events:
+        if not isinstance(item, (tuple, list)) or len(item) != 3:
+            raise ValueError("Each worker event must be a (event_id, hub_idx, units) 3-tuple")
+        token, hub_idx, units = item[0], item[1], item[2]
+        if not isinstance(token, str) or not token:
+            raise ValueError("event_id must be a non-empty str")
+        if not _is_strict_int(hub_idx) or not (0 <= hub_idx < N_HUBS):
+            raise ValueError(f"hub_idx must be in 0..{N_HUBS - 1}")
+        if not _is_strict_int(units) or units < 0:
+            raise ValueError("units must be a non-negative strict int")
+        if token in seen_tokens:
+            suppressed += 1
+            continue
+        seen_tokens.add(token)
+        unique_chunks.append((hub_idx, units))
+    return unique_chunks, suppressed
 
 
 def _apply_async_worker_arrival_order(
@@ -240,4 +265,84 @@ def run_200_iteration_async_order_independence_audit(
         "reduced_laplacian_det": det_val,
         "recurrent_critical_iterations": recurrent_count,
         "order_independent": deviations == 0,
+    }
+
+
+def run_bulut_os_pitstop_dlq_replay_invariance_audit(
+    iterations: int = 200,
+    seed: int = 20261130,
+    bulk_gaba_dissipation: int = 1,
+) -> Dict[str, object]:
+    """KONU-1-BULUT-OS audit: 200-iteration Pit-Stop CDP & DLQ retry replay invariance."""
+    if not _is_strict_int(iterations) or iterations < 1:
+        raise ValueError("iterations must be a positive strict int")
+    if not _is_strict_int(seed):
+        raise ValueError("seed must be a strict int")
+    if not _is_strict_int(bulk_gaba_dissipation) or bulk_gaba_dissipation < 0:
+        raise ValueError("bulk_gaba_dissipation must be a non-negative strict int")
+
+    rng = random.Random(seed)
+    deviations = 0
+    total_duplicates_suppressed = 0
+
+    for t in range(iterations):
+        base_load = [rng.randint(0, 3) for _ in range(N_HUBS)]
+        n_unique = rng.randint(5, 10)
+        canonical_events: List[Tuple[str, int, int]] = [
+            (f"PKT-{t:03d}-{w:02d}", rng.randint(0, N_HUBS - 1), rng.randint(1, 6))
+            for w in range(n_unique)
+        ]
+        stream_a = list(canonical_events)
+        stream_b = list(canonical_events)
+        n_dups_a = rng.randint(2, 5)
+        n_dups_b = rng.randint(2, 5)
+        for _ in range(n_dups_a):
+            stream_a.append(rng.choice(canonical_events))
+        for _ in range(n_dups_b):
+            stream_b.append(rng.choice(canonical_events))
+        rng.shuffle(stream_a)
+        rng.shuffle(stream_b)
+
+        chunks_a, supp_a = deduplicate_dlq_worker_deliveries(stream_a)
+        chunks_b, supp_b = deduplicate_dlq_worker_deliveries(stream_b)
+        total_duplicates_suppressed += supp_a + supp_b
+
+        if supp_a != n_dups_a or supp_b != n_dups_b or len(chunks_a) != n_unique or len(chunks_b) != n_unique:
+            deviations += 1
+            continue
+
+        res_a = _apply_async_worker_arrival_order(
+            base_load,
+            chunks_a,
+            list(range(len(chunks_a))),
+            bulk_gaba_dissipation=bulk_gaba_dissipation,
+            topple_order="random",
+            rng_seed=seed + t * 41,
+        )
+        res_b = _apply_async_worker_arrival_order(
+            base_load,
+            chunks_b,
+            list(range(len(chunks_b))),
+            bulk_gaba_dissipation=bulk_gaba_dissipation,
+            topple_order="lifo",
+            rng_seed=seed + t * 59,
+        )
+        if (
+            res_a["stable_load"] != res_b["stable_load"]
+            or res_a["toppling_vector"] != res_b["toppling_vector"]
+            or res_a["dissipated_sink"] != res_b["dissipated_sink"]
+            or res_a["dissipated_bulk"] != res_b["dissipated_bulk"]
+        ):
+            deviations += 1
+
+    return {
+        "work_item": "KOMUTAN-KURTAR-90b7069a2f",
+        "recovered_package": "EYLEM-892-11301151",
+        "topic": "KONU-1-BULUT-OS",
+        "iterations": iterations,
+        "bulk_gaba_dissipation": bulk_gaba_dissipation,
+        "deviations": deviations,
+        "deviation_ratio": f"{deviations}/{iterations}",
+        "total_dlq_duplicates_suppressed": total_duplicates_suppressed,
+        "dlq_replay_invariant": deviations == 0,
     }

@@ -1,6 +1,6 @@
 """Production tests for Alpess 10-hub overflow adapter & 200-iter async order-independence.
 
-Work Item: EYLEM-892-11301151
+Work Items: EYLEM-892-11301151 / KOMUTAN-KURTAR-90b7069a2f
 """
 
 from __future__ import annotations
@@ -10,8 +10,10 @@ import pytest
 from temporal_gaba_memory.alpess_hub_overflow_adapter import (
     HUB_NAMES,
     N_HUBS,
+    deduplicate_dlq_worker_deliveries,
     evaluate_alpess_hub_overflow_gate,
     run_200_iteration_async_order_independence_audit,
+    run_bulut_os_pitstop_dlq_replay_invariance_audit,
 )
 
 
@@ -46,6 +48,22 @@ def test_alpess_200_iteration_async_worker_order_independence_bulk_gaba() -> Non
     assert audit["laplacian_identity_mismatches"] == 0
     assert audit["mass_conservation_mismatches"] == 0
     assert audit["order_independent"] is True
+
+
+def test_alpess_200_iteration_bulut_os_dlq_replay_invariance() -> None:
+    audit = run_bulut_os_pitstop_dlq_replay_invariance_audit(
+        iterations=200, seed=20261130, bulk_gaba_dissipation=1
+    )
+    assert audit["iterations"] == 200
+    assert audit["deviations"] == 0
+    assert audit["deviation_ratio"] == "0/200"
+    assert audit["dlq_replay_invariant"] is True
+    assert int(audit["total_dlq_duplicates_suppressed"]) > 0  # type: ignore[arg-type]
+    chunks, supp = deduplicate_dlq_worker_deliveries(
+        [("E1", 0, 3), ("E2", 4, 5), ("E1", 0, 3)]
+    )
+    assert chunks == [(0, 3), (4, 5)]
+    assert supp == 1
 
 
 @pytest.mark.parametrize(
