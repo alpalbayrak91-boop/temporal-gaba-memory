@@ -1,5 +1,5 @@
 /-!
-Temporal-GABA-Memory & Alpess Abelian Sandpile + Dhar Burning + Vendi + 6-Ring Pure-AST Gate
+Temporal-GABA-Memory & Multi-Hub Logistics Abelian Sandpile + Dhar Burning + Vendi + 6-Ring Pure-AST Gate
 Work Item: IS-AHORTAZ-97DC2B (KONU-4-ONCU-ARGE-VITRIN)
 Pure Init (zero external dependencies, 0 sorry, 0 custom axioms, 0 warnings).
 -/

@@ -1,4 +1,4 @@
-"""Temporal-GABA-Memory & Alpess Abelian Sandpile + Dhar Burning + Vendi Avalanche Gate.
+"""Temporal-GABA-Memory & Multi-Hub Logistics Abelian Sandpile + Dhar Burning + Vendi Avalanche Gate.
 
 Work Item: IS-AHORTAZ-97DC2B (integrating IS-K10-ABELIAN-SANDPILE-DHAR-AVALANCHE-01)
 Topic: KONU-4-ONCU-ARGE-VITRIN
@@ -411,7 +411,7 @@ def sandpile_avalanche_stability_gate(
     sink: int = 0,
     bulk_gaba_dissipation: int = 0,
 ) -> Dict[str, object]:
-    """Certify Alpess hub-overflow or Temporal-GABA-Memory state via Abelian Sandpile + Dhar Burning."""
+    """Certify Multi-Hub Logistics hub-overflow or Temporal-GABA-Memory state via Abelian Sandpile + Dhar Burning."""
     ok, reason = validate_sandpile_graph(n_total, edges, sink=sink)
     if not ok:
         return {"verdict": "INVALID_DOMAIN", "reason": reason}
@@ -485,7 +485,7 @@ def make_ladder_graph(n_rungs: int) -> Tuple[int, List[Tuple[int, int]]]:
 
 
 def run_showcase_benchmark() -> Dict[str, object]:
-    """Run full KONU-4 + Temporal-GABA-Memory + Alpess verification benchmark."""
+    """Run full KONU-4 + Temporal-GABA-Memory + Multi-Hub Logistics verification benchmark."""
     kn_seq = [exact_integer_determinant(reduced_laplacian(*make_complete_graph(n), sink=0)) for n in range(2, 9)]
     wheel_seq = [exact_integer_determinant(reduced_laplacian(*make_wheel_graph(k), sink=0)) for k in range(3, 10)]
     ladder_seq = [exact_integer_determinant(reduced_laplacian(*make_ladder_graph(n), sink=0)) for n in range(1, 9)]

@@ -21,7 +21,7 @@
      Furedi PG(2,4) 2-(21,3,3) BIBD Cauchy-Schwarz global codegree-square floor (`1890`).
 -/
 
-namespace Alplab.Konu12SheafErdosDiscovery
+namespace TemporalGabaMemory.Konu12SheafErdosDiscovery
 
 /-- Zero-axiom constructive strict inequality witness helper. -/
 theorem lt_of_diff {a b : Nat} (h : (a + 1) + (b - (a + 1)) = b) : a < b :=
@@ -267,4 +267,4 @@ theorem e643_pg24_bibd_cauchy_schwarz_min (sumSq : Nat) (hcs : 210 * 1890 ≤ 21
 #print axioms e643_star_matching_witness_counts
 #print axioms e643_pg24_bibd_cauchy_schwarz_min
 
-end Alplab.Konu12SheafErdosDiscovery
+end TemporalGabaMemory.Konu12SheafErdosDiscovery
