@@ -188,5 +188,20 @@ class TestKonu12SheafErdosDiscovery(unittest.TestCase):
         self.assertLessEqual(pg21["empirical_p_deg_codeg_lower"], mod.ALPHA_RAW)
 
 
+    def test_09_zero_dep_householder_ql_and_hermitian_so2_sub2s_parity(self) -> None:
+        import time
+        n63, e63 = mod.decode_graph6(mod.E585_WITNESSES_4B8AE6A[-1][4])
+        self.assertEqual((n63, len(e63)), (63, 272))
+        t0 = time.perf_counter()
+        m_std = mod.compute_graph_sheaf_metrics(n63, e63, force_stdlib=True, include_exact_phi0=False)
+        elapsed = time.perf_counter() - t0
+        self.assertLess(elapsed, 5.0)
+        self.assertAlmostEqual(m_std["lam2_L"], 3.5878615573, places=6)
+        self.assertAlmostEqual(m_std["so2_curv_min_eig"], 1.6213727469, places=6)
+        if mod._np is not None:
+            m_fast = mod.compute_graph_sheaf_metrics(n63, e63, force_stdlib=False, include_exact_phi0=False)
+            for key in m_fast:
+                self.assertAlmostEqual(m_fast[key], m_std[key], places=7, msg=key)
+
 if __name__ == "__main__":
     unittest.main()

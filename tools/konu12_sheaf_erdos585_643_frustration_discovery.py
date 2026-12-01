@@ -278,61 +278,233 @@ def check_e643_unihypergraphic_rigidity(
 # Symmetric Eigensolvers (Pure-Stdlib Cyclic Jacobi + Optional NumPy Fast Path)
 # ---------------------------------------------------------------------------
 
+def _tridiag_ql_stdlib(
+    d: List[float],
+    e: List[float],
+    z: Optional[List[List[float]]] = None,
+) -> Tuple[List[float], List[List[float]]]:
+    """Implicit Wilkinson-shifted QL algorithm on real symmetric tridiagonal (d, e)."""
+    n = len(d)
+    if n == 0:
+        return [], []
+    for l in range(n):
+        itr = 0
+        while True:
+            m = l
+            while m < n - 1:
+                dd = abs(d[m]) + abs(d[m + 1])
+                if abs(e[m]) <= 1e-15 * dd + 1e-30:
+                    break
+                m += 1
+            if m == l:
+                break
+            itr += 1
+            if itr > 60:
+                break
+            g = (d[l + 1] - d[l]) / (2.0 * e[l])
+            r = math.hypot(g, 1.0)
+            g = d[m] - d[l] + e[l] / (g + math.copysign(r, g))
+            s = 1.0
+            c = 1.0
+            p_shift = 0.0
+            broke_zero = False
+            for i in range(m - 1, l - 1, -1):
+                f = s * e[i]
+                b = c * e[i]
+                r = math.hypot(f, g)
+                e[i + 1] = r
+                if r == 0.0:
+                    d[i + 1] -= p_shift
+                    e[m] = 0.0
+                    broke_zero = True
+                    break
+                s = f / r
+                c = g / r
+                g = d[i + 1] - p_shift
+                r = (d[i] - g) * s + 2.0 * c * b
+                p_shift = s * r
+                d[i + 1] = g + p_shift
+                g = c * r - b
+                if z is not None:
+                    for k in range(n):
+                        zk = z[k]
+                        fv = zk[i + 1]
+                        zk[i + 1] = s * zk[i] + c * fv
+                        zk[i] = c * zk[i] - s * fv
+            if not broke_zero:
+                d[l] -= p_shift
+                e[l] = g
+                e[m] = 0.0
+
+    order = sorted(range(n), key=lambda idx: d[idx])
+    eigs = [0.0 if abs(d[idx]) <= 1e-11 else float(d[idx]) for idx in order]
+    if z is None:
+        return eigs, []
+    vecs = [[z[r_idx][idx] for idx in order] for r_idx in range(n)]
+    return eigs, vecs
+
+
+def _householder_ql_stdlib(
+    mat: Sequence[Sequence[float]],
+    compute_vecs: bool = True,
+) -> Tuple[List[float], List[List[float]]]:
+    """Pure-stdlib O(n^3) Householder tridiagonalization + Wilkinson QL eigensolver."""
+    n = len(mat)
+    if n == 0:
+        return [], []
+    if n == 1:
+        val = 0.0 if abs(float(mat[0][0])) <= 1e-11 else float(mat[0][0])
+        return ([val], [[1.0]]) if compute_vecs else ([val], [])
+
+    z = [list(map(float, row)) for row in mat]
+    d = [0.0] * n
+    e = [0.0] * n
+
+    for i in range(n - 1, 0, -1):
+        l = i - 1
+        h = 0.0
+        zi = z[i]
+        scale = sum(abs(zi[k]) for k in range(i))
+        if scale == 0.0 or i == 1:
+            e[i] = zi[l]
+        else:
+            inv_scale = 1.0 / scale
+            for k in range(i):
+                zi[k] *= inv_scale
+                h += zi[k] * zi[k]
+            f = zi[l]
+            g = -math.copysign(math.sqrt(h), f)
+            e[i] = scale * g
+            h -= f * g
+            zi[l] = f - g
+            f_acc = 0.0
+            inv_h = 1.0 / h
+            for j in range(i):
+                if compute_vecs:
+                    z[j][i] = zi[j] * inv_h
+                zj = z[j]
+                g_val = sum(zj[k] * zi[k] for k in range(j + 1)) + sum(
+                    z[k][j] * zi[k] for k in range(j + 1, i)
+                )
+                ej = g_val * inv_h
+                e[j] = ej
+                f_acc += ej * zi[j]
+            hh = f_acc / (h + h)
+            for j in range(i):
+                fj = zi[j]
+                gj = e[j] - hh * fj
+                e[j] = gj
+                zj = z[j]
+                for k in range(j + 1):
+                    zj[k] -= fj * e[k] + gj * zi[k]
+        d[i] = h
+
+    if compute_vecs:
+        d[0] = 0.0
+        e[0] = 0.0
+        for i in range(n):
+            zi = z[i]
+            if d[i] != 0.0:
+                for j in range(i):
+                    g_val = sum(zi[k] * z[k][j] for k in range(i))
+                    for k in range(i):
+                        z[k][j] -= g_val * z[k][i]
+            d[i] = zi[i]
+            zi[i] = 1.0
+            for j in range(i):
+                z[j][i] = 0.0
+                zi[j] = 0.0
+    else:
+        for i in range(n):
+            d[i] = z[i][i]
+        e[0] = 0.0
+
+    for i in range(1, n):
+        e[i - 1] = e[i]
+    e[n - 1] = 0.0
+    return _tridiag_ql_stdlib(d, e, z if compute_vecs else None)
+
+
+def _hermitian_eigvalsh_stdlib(mat: Sequence[Sequence[complex]]) -> List[float]:
+    """Pure-stdlib O(n^3) complex Hermitian Householder tridiagonalization + QL eigenvalues."""
+    n = len(mat)
+    if n == 0:
+        return []
+    if n == 1:
+        val = mat[0][0].real
+        return [0.0 if abs(val) <= 1e-11 else float(val)]
+
+    a = [[complex(x) for x in row] for row in mat]
+    d = [0.0] * n
+    e = [0.0] * n
+
+    for i in range(n - 1, 0, -1):
+        l = i - 1
+        ai = a[i]
+        scale = sum(abs(ai[k].real) + abs(ai[k].imag) for k in range(i))
+        if scale == 0.0:
+            e[i] = 0.0
+            d[i] = 0.0
+            continue
+        if i == 1:
+            e[1] = abs(ai[0])
+            d[1] = 0.0
+            continue
+        inv_scale = 1.0 / scale
+        h = 0.0
+        for k in range(i):
+            aik = ai[k] * inv_scale
+            ai[k] = aik
+            h += aik.real * aik.real + aik.imag * aik.imag
+        f = ai[l]
+        f_abs = abs(f)
+        g = math.sqrt(h)
+        e[i] = scale * g
+        if f_abs > 0.0:
+            phase = f / f_abs
+            h += f_abs * g
+            ai[l] = phase * (f_abs + g)
+        else:
+            ai[l] = complex(g, 0.0)
+        inv_h = 1.0 / h
+        p_vec = [0j] * i
+        f_acc = 0.0
+        for j in range(i):
+            aj = a[j]
+            s_val = 0j
+            for k in range(j):
+                s_val += aj[k] * ai[k].conjugate()
+            s_val += complex(aj[j].real, 0.0) * ai[j].conjugate()
+            for k in range(j + 1, i):
+                s_val += a[k][j].conjugate() * ai[k].conjugate()
+            pj = s_val * inv_h
+            p_vec[j] = pj
+            f_acc += (pj * ai[j]).real
+        hh = f_acc / (h + h)
+        q_vec = [p_vec[j] - hh * ai[j].conjugate() for j in range(i)]
+        for j in range(i):
+            aj = a[j]
+            aij_c = ai[j].conjugate()
+            qj = q_vec[j]
+            for k in range(j):
+                aj[k] -= aij_c * q_vec[k].conjugate() + qj * ai[k]
+            aj[j] = complex(aj[j].real - 2.0 * (aij_c * qj.conjugate()).real, 0.0)
+        d[i] = h
+
+    d_real = [a[i][i].real for i in range(n)]
+    e_sub = [e[i] for i in range(1, n)] + [0.0]
+    eigs, _ = _tridiag_ql_stdlib(d_real, e_sub, None)
+    return eigs
+
+
 def _jacobi_eigh_stdlib(
     mat: Sequence[Sequence[float]],
     max_sweeps: int = 18,
     tol: float = 1e-11,
 ) -> Tuple[List[float], List[List[float]]]:
-    """Pure-stdlib cyclic Jacobi symmetric eigendecomposition A = V diag(w) V^T (ascending)."""
-    n = len(mat)
-    if n == 0:
-        return [], []
-    a = [list(map(float, row)) for row in mat]
-    v = [[1.0 if i == j else 0.0 for j in range(n)] for i in range(n)]
-
-    for sweep in range(max_sweeps):
-        max_off = 0.0
-        for p in range(n):
-            ap = a[p]
-            for q in range(p + 1, n):
-                apq = abs(ap[q])
-                if apq > max_off:
-                    max_off = apq
-        if max_off <= tol:
-            break
-        thresh = 0.15 * max_off if sweep < 3 else 1e-13
-        for p in range(n):
-            for q in range(p + 1, n):
-                apq = a[p][q]
-                if abs(apq) <= max(tol, thresh):
-                    continue
-                app = a[p][p]
-                aqq = a[q][q]
-                tau = (aqq - app) / (2.0 * apq)
-                t = math.copysign(1.0 / (abs(tau) + math.sqrt(1.0 + tau * tau)), tau)
-                c = 1.0 / math.sqrt(1.0 + t * t)
-                s = t * c
-                a[p][p] = app - t * apq
-                a[q][q] = aqq + t * apq
-                a[p][q] = a[q][p] = 0.0
-                for r in range(n):
-                    if r != p and r != q:
-                        arp = a[r][p]
-                        arq = a[r][q]
-                        new_rp = c * arp - s * arq
-                        new_rq = s * arp + c * arq
-                        a[r][p] = a[p][r] = new_rp
-                        a[r][q] = a[q][r] = new_rq
-                for r in range(n):
-                    vrp = v[r][p]
-                    vrq = v[r][q]
-                    v[r][p] = c * vrp - s * vrq
-                    v[r][q] = s * vrp + c * vrq
-
-    order = sorted(range(n), key=lambda i: a[i][i])
-    eigs = [0.0 if abs(a[i][i]) <= 1e-11 else float(a[i][i]) for i in order]
-    vecs = [[v[r][i] for i in order] for r in range(n)]
-    return eigs, vecs
+    """Backwards-compatible alias delegating to O(n^3) Householder-QL stdlib solver."""
+    _ = (max_sweeps, tol)
+    return _householder_ql_stdlib(mat, compute_vecs=True)
 
 
 def symmetric_eigh(
@@ -345,7 +517,7 @@ def symmetric_eigh(
         w, v = _np.linalg.eigh(arr)
         eigs = [0.0 if abs(float(x)) <= 1e-11 else float(x) for x in w.tolist()]
         return eigs, v.tolist()
-    return _jacobi_eigh_stdlib(mat)
+    return _householder_ql_stdlib(mat, compute_vecs=True)
 
 
 def symmetric_eigvalsh(
@@ -357,7 +529,7 @@ def symmetric_eigvalsh(
         arr = _np.asarray(mat, dtype=_np.float64)
         w = _np.linalg.eigvalsh(arr)
         return [0.0 if abs(float(x)) <= 1e-11 else float(x) for x in w.tolist()]
-    eigs, _ = _jacobi_eigh_stdlib(mat)
+    eigs, _ = _householder_ql_stdlib(mat, compute_vecs=False)
     return eigs
 
 
@@ -556,27 +728,19 @@ def compute_so2_curvature_sheaf_min_eig(
         if u != v:
             adj[u].add(v)
             adj[v].add(u)
-    lf = [[0.0] * (2 * n) for _ in range(2 * n)]
+    h_mat: List[List[complex]] = [[0j] * n for _ in range(n)]
+    for i in range(n):
+        h_mat[i][i] = complex(float(len(adj[i])), 0.0)
     for u, v in edges:
         if u == v:
             continue
         a, b = (u, v) if u < v else (v, u)
         c_nb = len(adj[a] & adj[b])
         theta = math.pi * (1.0 + float(c_nb)) / math.sqrt(max(1.0, float(len(adj[a]) * len(adj[b]))))
-        ct, st = math.cos(theta), math.sin(theta)
-        lf[2 * a][2 * a] += 1.0
-        lf[2 * a + 1][2 * a + 1] += 1.0
-        lf[2 * b][2 * b] += 1.0
-        lf[2 * b + 1][2 * b + 1] += 1.0
-        lf[2 * b][2 * a] -= ct
-        lf[2 * b][2 * a + 1] += st
-        lf[2 * b + 1][2 * a] -= st
-        lf[2 * b + 1][2 * a + 1] -= ct
-        lf[2 * a][2 * b] -= ct
-        lf[2 * a][2 * b + 1] -= st
-        lf[2 * a + 1][2 * b] += st
-        lf[2 * a + 1][2 * b + 1] -= ct
-    eigs = symmetric_eigvalsh(lf, force_stdlib=True)
+        z = complex(math.cos(theta), math.sin(theta))
+        h_mat[b][a] = -z
+        h_mat[a][b] = -z.conjugate()
+    eigs = _hermitian_eigvalsh_stdlib(h_mat)
     return float(max(0.0, eigs[0]))
 
 
@@ -642,13 +806,18 @@ def compute_graph_sheaf_metrics(
         eigs_Lsig = symmetric_eigvalsh(Lsig_m, force_stdlib=True)
         inv_sq_l = [1.0 / math.sqrt(d) if d > 0.0 else 0.0 for d in deg_l]
         Ln_m = [[1.0 if (i == j and deg_l[i] > 0.0) else 0.0 for j in range(n)] for i in range(n)]
-        Lsn_m = [[1.0 if (i == j and deg_l[i] > 0.0) else 0.0 for j in range(n)] for i in range(n)]
         for u, v in clean_edges:
             wn = inv_sq_l[u] * inv_sq_l[v]
             Ln_m[u][v] = Ln_m[v][u] = -wn
-            Lsn_m[u][v] = Lsn_m[v][u] = wn
         eigs_Ln = symmetric_eigvalsh(Ln_m, force_stdlib=True)
-        eigs_Lsn = symmetric_eigvalsh(Lsn_m, force_stdlib=True)
+        if all(d > 0.0 for d in deg_l):
+            eigs_Lsn = [0.0 if abs(2.0 - x) <= 1e-11 else float(2.0 - x) for x in reversed(eigs_Ln)]
+        else:
+            Lsn_m = [[1.0 if (i == j and deg_l[i] > 0.0) else 0.0 for j in range(n)] for i in range(n)]
+            for u, v in clean_edges:
+                wn = inv_sq_l[u] * inv_sq_l[v]
+                Lsn_m[u][v] = Lsn_m[v][u] = wn
+            eigs_Lsn = symmetric_eigvalsh(Lsn_m, force_stdlib=True)
         pos_idx = [k for k, val in enumerate(eigs_L) if val > 1e-8]
         rank_L = len(pos_idx)
         rank_Lsig = sum(1 for val in eigs_Lsig if val > 1e-8)
