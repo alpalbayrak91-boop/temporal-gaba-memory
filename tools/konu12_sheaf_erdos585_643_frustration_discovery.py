@@ -36,7 +36,7 @@ except ImportError:
     _np = None
 
 _TGM_PATHS = (
-    "/home/alp/workspace/agent-hub/projects/github/temporal-gaba-memory/src",
+    os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))), "src"),
     "github/temporal-gaba-memory/src",
     "../temporal-gaba-memory/src",
 )
@@ -977,8 +977,7 @@ def verify_erdos23_and_sheaf_auditor_bridge() -> Dict[str, Any]:
 def verify_git_commit_4b8ae6a_if_available() -> Dict[str, Any]:
     """Verify byte-level parity of all 35 embedded witnesses against commit 4b8ae6a."""
     candidates = (
-        "/home/alp/workspace/erdos-kucuk-degerler",
-        "/home/alp/workspace/agent-hub/projects/github/erdos-kucuk-degerler",
+        os.path.join(os.path.dirname(os.path.dirname(os.path.dirname(os.path.abspath(__file__)))), "erdos-kucuk-degerler"),
     )
     repo_path: Optional[str] = None
     for cand in candidates:

@@ -1,4 +1,4 @@
-"""Pytest suite for IS-AHORTAZ-97DC2B (Temporal-GABA-Memory & Alpess Sandpile Gate)."""
+"""Pytest suite for IS-AHORTAZ-97DC2B (Temporal-GABA-Memory & Multi-Hub Logistics Sandpile Gate)."""
 
 from __future__ import annotations
 
