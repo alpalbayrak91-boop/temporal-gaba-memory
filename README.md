@@ -100,10 +100,11 @@ PYTHONPATH=src python3 -m unittest discover -s tests -v
 # 2. Reproduce the 5-regime benchmark suite (writes benchmarks/results_v1.json & MEMORY_V1_BENCH_REPORT.md)
 PYTHONPATH=src python3 benchmarks/run_v1_memory_suite.py
 
-# 3. Verify all 65 standalone Lean 4 (--trust=0, zero sorryAx) theorem declarations
+# 3. Verify all standalone Lean 4 (--trust=0, zero sorryAx) theorem declarations
 lean --trust=0 -DwarningAsError=true formal/TemporalGabaBitemporalCrowding.lean
 lean --trust=0 -DwarningAsError=true formal/EpistemicDAGSoundness.lean
 lean --trust=0 -DwarningAsError=true formal/Erdos23C5BlowupFrustration.lean
+lean --trust=0 -DwarningAsError=true formal/TemporalGabaNeonBitemporalSoundness.lean
 ```
 
 ### Minimal Python API Example
@@ -152,6 +153,78 @@ ret = consolidator.retrieve_active(
 sleep_report = consolidator.sleep_consolidate(bt, min_procedural_support=1)
 assert not ret.stale_trap_at_1
 assert sleep_report.all_merkle_proofs_verified
+```
+
+---
+
+## Serverless PostgreSQL & Neon (`pgvector` + Copy-on-Write Branching) Backend
+
+`temporal-gaba-memory` retains a zero-dependency Python 3.10+ core while providing an optional, mathematically verified **PostgreSQL 17 & Neon Serverless (`pgvector`)** bi-temporal adapter (`NeonBitemporalAdapter` and `NeonConnectionConfig`) verified offline (`0.00 USD`) and certified by `18` standalone Lean 4 theorems in `formal/TemporalGabaNeonBitemporalSoundness.lean`.
+
+### Key Capabilities
+- **2D SQL:2011 Schema + GiST Exclusion (`sql/001_neon_bitemporal_pgvector.sql`):** Stores `episodes_bitemporal` with `branch_id`, `valid_from`/`valid_until` (`int8range(valid_from, valid_until, '[)')`), `tx_from`/`tx_until`, `embedding vector(384)`, `secrecy_mask`, `integrity_level`, and `jcs_sha256`, enforcing non-overlapping active intervals via `EXCLUDE USING gist (...) WHERE (tx_until IS NULL)`.
+- **Partial HNSW Index Avoiding Supersession Crowding:** Indexes only active heads (`USING hnsw (embedding vector_cosine_ops) WHERE tx_until IS NULL`) and pairs vector retrieval with exact Binomial-KL over-fetching (`compute_safe_overfetch_k`).
+- **Neon `-pooler.` PgBouncer & TLS Hardening:** `NeonConnectionConfig.from_dsn(...)` automatically detects `-pooler.` endpoints, enforces `prepare_threshold=None` for PgBouncer transaction pooling, enforces TLS (`sslmode=require` or stricter) on all non-loopback hosts, and redacts credentials in `repr()`/`str()`/`to_dict()`.
+- **Copy-on-Write Speculative Branch Isolation:** `fork_branch(parent_branch, child_branch, as_of_tx=...)` snapshots historical beliefs into isolated branches (`agent-trial-1`) so speculative multi-agent edits or retractions never mutate `main` (and pair natively with `neonctl branches create`).
+- **Offline Wire-Compatible CI Mode:** Calling `NeonBitemporalAdapter()` with no DSN runs an embedded SQLite transaction engine implementing the identical API and invariants with zero external dependencies.
+
+### Installation & Applying the Schema
+```bash
+# Core package (0 mandatory dependencies; offline SQLite backend included)
+pip install temporal-gaba-memory
+
+# Optional live Neon Serverless / PostgreSQL 17 + pgvector driver (psycopg v3)
+pip install "temporal-gaba-memory[neon]"
+
+# Apply schema on your Neon Serverless Postgres database (0 dollar-quoting; SQL:2021 standard)
+export DATABASE_URL="postgresql://<user>:<password>@<endpoint>-pooler.<region>.aws.neon.tech/<dbname>?sslmode=require"
+psql "postgresql://<user>:<password>@<endpoint>-pooler.<region>.aws.neon.tech/<dbname>?sslmode=require" -f sql/001_neon_bitemporal_pgvector.sql
+```
+
+### Pooled Connection, Speculative Branch Isolation & Crowding-Safe Retrieval
+```python
+import os
+from temporal_gaba_memory import NeonBitemporalAdapter, NeonConnectionConfig
+
+# Automatically detects -pooler. -> pgbouncer_transaction_mode=True, prepare_threshold=None, sslmode=require
+cfg = NeonConnectionConfig.from_dsn(os.environ["DATABASE_URL"])
+assert cfg.pgbouncer_transaction_mode and cfg.prepare_threshold is None
+
+# Pass cfg for live Neon Postgres, or NeonBitemporalAdapter() for zero-dep offline execution
+with NeonBitemporalAdapter(cfg, embedding_dim=384) as db:
+    db.revise_split(
+        "service.auth:rate_limit",
+        valid_from=0,
+        valid_until=100,
+        tx_from=10,
+        payload={"limit_rps": 500},
+        embedding=[1.0] + [0.0] * 383,
+    )
+
+    # Fork an isolated speculative branch as of tx=10 (main remains untouched)
+    db.fork_branch("main", "agent-trial-1", as_of_tx=10)
+    db.revise_split(
+        "service.auth:rate_limit",
+        valid_from=30,
+        valid_until=60,
+        tx_from=20,
+        payload={"limit_rps": 120},
+        embedding=[1.0] + [0.0] * 383,
+        branch_id="agent-trial-1",
+    )
+
+    assert db.query_as_of(45, 25, subject_key="service.auth:rate_limit", branch_id="main")[0].payload["limit_rps"] == 500
+    assert db.query_as_of(45, 25, subject_key="service.auth:rate_limit", branch_id="agent-trial-1")[0].payload["limit_rps"] == 120
+
+    # Crowding-safe pgvector Top-K + RFC 8785 / RFC 6962 Merkle snapshot receipt
+    ret = db.retrieve_topk_crowding_safe([1.0] + [0.0] * 383, branch_id="agent-trial-1", top_k=5)
+    receipt = db.build_merkle_snapshot_receipt("agent-trial-1")
+    assert ret.stale_trap_count == 0 and receipt.all_proofs_verified
+```
+
+```bash
+# Optional physical Neon CoW branch alongside logical SQL branch_id isolation
+neonctl branches create --name agent-trial-1 --parent main
 ```
 
 ---

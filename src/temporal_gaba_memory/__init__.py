@@ -68,6 +68,22 @@ from .crowding_consolidation import (
     theoretical_unfiltered_recall_at_k,
     verify_rfc6962_inclusion_proof,
 )
+from .neon_pgvector_backend import (
+    ALLOWED_SSL_MODES,
+    DEFAULT_EMBEDDING_DIM,
+    NEON_BACKEND_VERSION,
+    TLS_ENFORCED_SSL_MODES,
+    NeonBitemporalAdapter,
+    NeonBranchRecord,
+    NeonConnectionConfig,
+    NeonEpisodeRecord,
+    NeonInvariantAuditReport,
+    NeonMerkleSnapshotReceipt,
+    NeonRetrievalReport,
+    NeonRevisionReceipt,
+    NeonScoredCandidate,
+    load_neon_schema_sql,
+)
 
 __version__ = "1.0.0"
 
@@ -134,4 +150,19 @@ __all__ = [
     "rrf_term_micro",
     "theoretical_unfiltered_recall_at_k",
     "verify_rfc6962_inclusion_proof",
+    # Neon Serverless PostgreSQL (pgvector + CoW Branching) Bi-Temporal Backend
+    "ALLOWED_SSL_MODES",
+    "DEFAULT_EMBEDDING_DIM",
+    "NEON_BACKEND_VERSION",
+    "TLS_ENFORCED_SSL_MODES",
+    "NeonBitemporalAdapter",
+    "NeonBranchRecord",
+    "NeonConnectionConfig",
+    "NeonEpisodeRecord",
+    "NeonInvariantAuditReport",
+    "NeonMerkleSnapshotReceipt",
+    "NeonRetrievalReport",
+    "NeonRevisionReceipt",
+    "NeonScoredCandidate",
+    "load_neon_schema_sql",
 ]
