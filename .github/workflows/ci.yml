@@ -49,10 +49,11 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - name: Install elan and verify all 65 Lean 4 theorems with trust=0
+      - name: Install elan and verify all Lean 4 theorems with trust=0
         run: |
           curl -sSf https://raw.githubusercontent.com/leanprover/elan/master/elan-init.sh | sh -s -- -y --default-toolchain leanprover/lean4:stable
           ~/.elan/bin/lean --trust=0 formal/EpistemicDAGSoundness.lean
           ~/.elan/bin/lean --trust=0 formal/Erdos23C5BlowupFrustration.lean
           ~/.elan/bin/lean --trust=0 formal/TemporalGabaBitemporalCrowding.lean
           ~/.elan/bin/lean --trust=0 formal/SheafSpecDriftDagBridgeSoundness.lean
+          ~/.elan/bin/lean --trust=0 -DwarningAsError=true formal/TemporalGabaNeonBitemporalSoundness.lean

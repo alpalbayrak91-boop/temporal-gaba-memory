@@ -34,6 +34,9 @@ classifiers = [
   "Topic :: Scientific/Engineering :: Artificial Intelligence",
 ]
 
+[project.optional-dependencies]
+neon = ["psycopg[binary]>=3.1"]
+
 [project.scripts]
 temporal-gaba-memory = "temporal_gaba_memory.cli:main"
 
