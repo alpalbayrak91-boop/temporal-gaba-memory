@@ -1,0 +1,77 @@
+{
+  "version": "v1.1.0",
+  "entity": {
+    "type": "individual",
+    "role": "maintainer",
+    "name": "Alp Albayrak",
+    "email": "alpalbayrak91@gmail.com",
+    "phone": "",
+    "description": "Independent open-source researcher building deterministic bi-temporal GABA inhibitory memory gating, Vendi diversity re-ranking, and Lean 4 formal verification tooling.",
+    "webpageUrl": {
+      "url": "https://github.com/alpalbayrak91-boop",
+      "wellKnown": "https://github.com/alpalbayrak91-boop/temporal-gaba-memory/blob/main/.well-known/funding-manifest-urls"
+    }
+  },
+  "projects": [
+    {
+      "guid": "temporal-gaba-memory",
+      "name": "temporal-gaba-memory",
+      "description": "Zero-dependency Temporal-Causal GABA Inhibitory Memory Gate and Corpus-Centered 3-Channel Bochner-PSD RBF Vendi Re-Ranker for autonomous AI agents (MIT + Lean 4 companion proof).",
+      "webpageUrl": {
+        "url": "https://github.com/alpalbayrak91-boop/temporal-gaba-memory",
+        "wellKnown": "https://github.com/alpalbayrak91-boop/temporal-gaba-memory/blob/main/.well-known/funding-manifest-urls"
+      },
+      "repositoryUrl": {
+        "url": "https://github.com/alpalbayrak91-boop/temporal-gaba-memory",
+        "wellKnown": "https://github.com/alpalbayrak91-boop/temporal-gaba-memory/blob/main/.well-known/funding-manifest-urls"
+      },
+      "licenses": [
+        "spdx:MIT"
+      ],
+      "tags": [
+        "ai-agents",
+        "bitemporal",
+        "memory-systems",
+        "vendi-score",
+        "lean4",
+        "open-science"
+      ]
+    }
+  ],
+  "funding": {
+    "channels": [
+      {
+        "guid": "direct-bank-usd",
+        "type": "bank",
+        "address": "Contact alpalbayrak91@gmail.com for USD SWIFT/wire details",
+        "description": "Direct USD grant or fellowship bank transfer in owner name."
+      }
+    ],
+    "plans": [
+      {
+        "guid": "floss-fund-temporal-gaba-memory-15k",
+        "status": "active",
+        "name": "Temporal GABA Memory Open Infrastructure (FLOSS/fund Tier)",
+        "description": "Annual open-source maintenance, deterministic Python and Lean 4 CI verification, and public agent memory benchmarks.",
+        "amount": 15000,
+        "currency": "USD",
+        "frequency": "yearly",
+        "channels": [
+          "direct-bank-usd"
+        ]
+      },
+      {
+        "guid": "community-any-usd",
+        "status": "active",
+        "name": "Open Goodwill Support",
+        "description": "Any one-time USD contribution toward public CI and documentation.",
+        "amount": 0,
+        "currency": "USD",
+        "frequency": "one-time",
+        "channels": [
+          "direct-bank-usd"
+        ]
+      }
+    ]
+  }
+}
