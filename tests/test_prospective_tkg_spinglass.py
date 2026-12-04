@@ -21,7 +21,7 @@ class TestProspectiveTkgSpinGlass(unittest.TestCase):
         sig_pure = ed25519_sign(seed, b"", force_pure=True)
         self.assertEqual(sig_pure, expected_sig)
 
-        sk, pk = ed25519_derive_keypair("alplab-unit-test-domain")
+        sk, pk = ed25519_derive_keypair("tgm-unit-test-domain")
         msg = b"bitemporal-tkg-edge-payload"
         sig_fast = ed25519_sign(sk, msg, force_pure=False)
         self.assertEqual(sig_fast, ed25519_sign(sk, msg, force_pure=True))

@@ -38,8 +38,8 @@
       "max_f1": 1.0,
       "mean_precision": 1.0,
       "mean_recall": 0.994545,
-      "p95_latency_ms": 171.839,
-      "mean_latency_ms": 141.841,
+      "p95_latency_ms": 118.098,
+      "mean_latency_ms": 104.154,
       "ed25519_verification_rate": 1.0,
       "mean_frustrated_triangles_after": 0.0,
       "cost_usd_per_query": 0.0
@@ -50,8 +50,8 @@
       "max_f1": 0.803653,
       "mean_precision": 0.763927,
       "mean_recall": 0.732727,
-      "p95_latency_ms": 45.188,
-      "mean_latency_ms": 43.833,
+      "p95_latency_ms": 45.808,
+      "mean_latency_ms": 41.546,
       "ed25519_verification_rate": 1.0,
       "mean_frustrated_triangles_after": 0.0,
       "cost_usd_per_query": 0.0
@@ -62,8 +62,8 @@
       "max_f1": 0.72093,
       "mean_precision": 1.0,
       "mean_recall": 0.556363,
-      "p95_latency_ms": 129.189,
-      "mean_latency_ms": 120.399,
+      "p95_latency_ms": 101.207,
+      "mean_latency_ms": 86.118,
       "ed25519_verification_rate": 1.0,
       "mean_frustrated_triangles_after": 2.4,
       "cost_usd_per_query": 0.0
@@ -74,8 +74,8 @@
       "max_f1": 0.889868,
       "mean_precision": 0.851205,
       "mean_recall": 0.914546,
-      "p95_latency_ms": 113.677,
-      "mean_latency_ms": 88.707,
+      "p95_latency_ms": 122.591,
+      "mean_latency_ms": 96.723,
       "ed25519_verification_rate": 1.0,
       "mean_frustrated_triangles_after": 0.0,
       "cost_usd_per_query": 0.0
@@ -114,7 +114,7 @@
         "ed25519_receipts_verified": 500,
         "ed25519_verification_rate": 1.0,
         "ed25519_tamper_reject_rate": 1.0,
-        "latency_ms": 138.105,
+        "latency_ms": 82.295,
         "cost_usd": 0.0
       },
       {
@@ -141,7 +141,7 @@
         "ed25519_receipts_verified": 500,
         "ed25519_verification_rate": 1.0,
         "ed25519_tamper_reject_rate": 1.0,
-        "latency_ms": 148.905,
+        "latency_ms": 118.098,
         "cost_usd": 0.0
       },
       {
@@ -168,7 +168,7 @@
         "ed25519_receipts_verified": 500,
         "ed25519_verification_rate": 1.0,
         "ed25519_tamper_reject_rate": 1.0,
-        "latency_ms": 171.839,
+        "latency_ms": 111.221,
         "cost_usd": 0.0
       },
       {
@@ -195,7 +195,7 @@
         "ed25519_receipts_verified": 500,
         "ed25519_verification_rate": 1.0,
         "ed25519_tamper_reject_rate": 1.0,
-        "latency_ms": 125.076,
+        "latency_ms": 108.548,
         "cost_usd": 0.0
       },
       {
@@ -222,7 +222,7 @@
         "ed25519_receipts_verified": 500,
         "ed25519_verification_rate": 1.0,
         "ed25519_tamper_reject_rate": 1.0,
-        "latency_ms": 125.279,
+        "latency_ms": 100.608,
         "cost_usd": 0.0
       }
     ],
@@ -251,7 +251,7 @@
         "ed25519_receipts_verified": 500,
         "ed25519_verification_rate": 1.0,
         "ed25519_tamper_reject_rate": 1.0,
-        "latency_ms": 44.054,
+        "latency_ms": 45.808,
         "cost_usd": 0.0
       },
       {
@@ -278,7 +278,7 @@
         "ed25519_receipts_verified": 500,
         "ed25519_verification_rate": 1.0,
         "ed25519_tamper_reject_rate": 1.0,
-        "latency_ms": 45.188,
+        "latency_ms": 45.741,
         "cost_usd": 0.0
       },
       {
@@ -305,7 +305,7 @@
         "ed25519_receipts_verified": 500,
         "ed25519_verification_rate": 1.0,
         "ed25519_tamper_reject_rate": 1.0,
-        "latency_ms": 42.954,
+        "latency_ms": 31.28,
         "cost_usd": 0.0
       },
       {
@@ -332,7 +332,7 @@
         "ed25519_receipts_verified": 500,
         "ed25519_verification_rate": 1.0,
         "ed25519_tamper_reject_rate": 1.0,
-        "latency_ms": 42.67,
+        "latency_ms": 42.372,
         "cost_usd": 0.0
       },
       {
@@ -359,7 +359,7 @@
         "ed25519_receipts_verified": 500,
         "ed25519_verification_rate": 1.0,
         "ed25519_tamper_reject_rate": 1.0,
-        "latency_ms": 44.298,
+        "latency_ms": 42.529,
         "cost_usd": 0.0
       }
     ],
@@ -388,7 +388,7 @@
         "ed25519_receipts_verified": 500,
         "ed25519_verification_rate": 1.0,
         "ed25519_tamper_reject_rate": 1.0,
-        "latency_ms": 123.699,
+        "latency_ms": 89.405,
         "cost_usd": 0.0
       },
       {
@@ -415,7 +415,7 @@
         "ed25519_receipts_verified": 500,
         "ed25519_verification_rate": 1.0,
         "ed25519_tamper_reject_rate": 1.0,
-        "latency_ms": 96.844,
+        "latency_ms": 93.093,
         "cost_usd": 0.0
       },
       {
@@ -442,7 +442,7 @@
         "ed25519_receipts_verified": 500,
         "ed25519_verification_rate": 1.0,
         "ed25519_tamper_reject_rate": 1.0,
-        "latency_ms": 128.092,
+        "latency_ms": 61.271,
         "cost_usd": 0.0
       },
       {
@@ -469,7 +469,7 @@
         "ed25519_receipts_verified": 500,
         "ed25519_verification_rate": 1.0,
         "ed25519_tamper_reject_rate": 1.0,
-        "latency_ms": 124.173,
+        "latency_ms": 85.613,
         "cost_usd": 0.0
       },
       {
@@ -496,7 +496,7 @@
         "ed25519_receipts_verified": 500,
         "ed25519_verification_rate": 1.0,
         "ed25519_tamper_reject_rate": 1.0,
-        "latency_ms": 129.189,
+        "latency_ms": 101.207,
         "cost_usd": 0.0
       }
     ],
@@ -525,7 +525,7 @@
         "ed25519_receipts_verified": 500,
         "ed25519_verification_rate": 1.0,
         "ed25519_tamper_reject_rate": 1.0,
-        "latency_ms": 113.677,
+        "latency_ms": 122.591,
         "cost_usd": 0.0
       },
       {
@@ -552,7 +552,7 @@
         "ed25519_receipts_verified": 500,
         "ed25519_verification_rate": 1.0,
         "ed25519_tamper_reject_rate": 1.0,
-        "latency_ms": 78.653,
+        "latency_ms": 98.442,
         "cost_usd": 0.0
       },
       {
@@ -579,7 +579,7 @@
         "ed25519_receipts_verified": 500,
         "ed25519_verification_rate": 1.0,
         "ed25519_tamper_reject_rate": 1.0,
-        "latency_ms": 73.646,
+        "latency_ms": 104.631,
         "cost_usd": 0.0
       },
       {
@@ -606,7 +606,7 @@
         "ed25519_receipts_verified": 500,
         "ed25519_verification_rate": 1.0,
         "ed25519_tamper_reject_rate": 1.0,
-        "latency_ms": 87.983,
+        "latency_ms": 83.547,
         "cost_usd": 0.0
       },
       {
@@ -633,7 +633,7 @@
         "ed25519_receipts_verified": 500,
         "ed25519_verification_rate": 1.0,
         "ed25519_tamper_reject_rate": 1.0,
-        "latency_ms": 89.575,
+        "latency_ms": 74.405,
         "cost_usd": 0.0
       }
     ]

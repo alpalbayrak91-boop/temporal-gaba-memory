@@ -458,7 +458,7 @@ def build_200_500_tkg(
     rng = random.Random(seed)
     observer_roles = ("MappingAgent", "RelationAgent", "ValidatorAgent", "CommitmentMatcher")
     role_keys: Dict[str, Tuple[bytes, bytes]] = {
-        role: ed25519_derive_keypair(f"alplab-tkg-role-{role}-{seed}")
+        role: ed25519_derive_keypair(f"tgm-tkg-role-{role}-{seed}")
         for role in observer_roles
     }
     nodes: List[TkgNode] = []
@@ -569,7 +569,7 @@ def build_200_500_tkg(
         )
 
     assert len(nodes) == 200
-    genesis_hash = hashlib.sha256(f"ALPLAB-GENESIS-{seed}".encode("utf-8")).hexdigest()
+    genesis_hash = hashlib.sha256(f"TGM-GENESIS-{seed}".encode("utf-8")).hexdigest()
     head_hash = genesis_hash
     rev_tracker: Dict[Tuple[str, int, int], int] = defaultdict(int)
     edges: List[BitemporalEdge] = []
@@ -954,7 +954,7 @@ def run_tkg_consensus_pipeline(
 ) -> Tuple[SolverRunMetrics, List[SignedDecisionReceipt]]:
     _ensure_graph_tensor_backends()
     nodes, edges, genesis_hash = build_200_500_tkg(seed=seed, seed_bundle=seed_bundle)
-    gate_sk, gate_pk = ed25519_derive_keypair(f"alplab-consensus-gate-{seed}")
+    gate_sk, gate_pk = ed25519_derive_keypair(f"tgm-consensus-gate-{seed}")
     for e in edges[:4]:
         if len(e.signer_pubkey_hex) == 64:
             ed25519_verify(bytes.fromhex(e.signer_pubkey_hex), b"w", b"\x00" * 64)

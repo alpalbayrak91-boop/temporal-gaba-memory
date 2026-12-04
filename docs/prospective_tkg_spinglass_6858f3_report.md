@@ -29,7 +29,7 @@ Summing the exact minimum ground-state frustration cut over all `2^n` Toulouse c
 
 `8, 22, 53, 129, 298, 684, 1535, 3415, 7508, 16386, 35497, 76461, 163838, 349528, 742739`
 
-Verified absent (`0` matches) in both the local AlpLab OEIS mirror (`392,167` sequences) and live `oeis.org`. Satisfies the 5th-order linear recurrence `a(n) = 3*a(n-1) + a(n-2) - 7*a(n-3) + 4*a(n-5)` with closed form `a(n) = n*(2^(n+1) + 1)/6` for even `n` and `a(n) = (n*(2^(n+1) - 1) + 3)/6` for odd `n` (asymptotic ground-state edge frustration density `1/6`).
+Verified absent (`0` matches) in both the local TGM OEIS mirror (`392,167` sequences) and live `oeis.org`. Satisfies the 5th-order linear recurrence `a(n) = 3*a(n-1) + a(n-2) - 7*a(n-3) + 4*a(n-5)` with closed form `a(n) = n*(2^(n+1) + 1)/6` for even `n` and `a(n) = (n*(2^(n+1) - 1) + 3)/6` for odd `n` (asymptotic ground-state edge frustration density `1/6`).
 
 ## 4. 5-Seed x 3-Ablation Benchmark Results (`NetworkX 3.6.1 + PyTorch 2.15.0+cpu + OpenSSL Ed25519`)
 
