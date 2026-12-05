@@ -57,3 +57,4 @@ jobs:
           ~/.elan/bin/lean --trust=0 formal/TemporalGabaBitemporalCrowding.lean
           ~/.elan/bin/lean --trust=0 formal/SheafSpecDriftDagBridgeSoundness.lean
           ~/.elan/bin/lean --trust=0 -DwarningAsError=true formal/TemporalGabaNeonBitemporalSoundness.lean
+          ~/.elan/bin/lean --trust=0 -DwarningAsError=true formal/Konu10GeneralWeightedSimpsonCovDecomp.lean
