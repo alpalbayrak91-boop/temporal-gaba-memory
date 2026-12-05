@@ -4,7 +4,7 @@
     "type": "individual",
     "role": "maintainer",
     "name": "Alp Albayrak",
-    "email": "alpalbayrak91@gmail.com",
+    "email": "alpalbayrak91-boop@users.noreply.github.com",
     "phone": "",
     "description": "Independent open-source researcher building deterministic bi-temporal GABA inhibitory memory gating, Vendi diversity re-ranking, and Lean 4 formal verification tooling.",
     "webpageUrl": {
@@ -41,15 +41,40 @@
   "funding": {
     "channels": [
       {
+        "guid": "github-sponsors-channel",
+        "type": "payment-provider",
+        "address": "https://github.com/sponsors/alpalbayrak91-boop",
+        "description": "GitHub Sponsors open-source maintenance channel."
+      },
+      {
+        "guid": "aws-oss-credits-channel",
+        "type": "other",
+        "address": "https://github.com/alpalbayrak91-boop/temporal-gaba-memory",
+        "description": "AWS Open Source Promotional Credits & NLnet Open Internet Stack grant allocation."
+      },
+      {
         "guid": "direct-bank-usd",
         "type": "bank",
-        "address": "Contact alpalbayrak91@gmail.com for USD SWIFT/wire details",
-        "description": "Direct USD grant or fellowship bank transfer in owner name."
+        "address": "Contact alpalbayrak91-boop@users.noreply.github.com for USD SWIFT/wire details",
+        "description": "Direct USD grant or fellowship bank transfer in maintainer name."
       }
     ],
     "plans": [
       {
-        "guid": "floss-fund-temporal-gaba-memory-15k",
+        "guid": "arm64-ci-and-formal-audit",
+        "status": "active",
+        "name": "ARM64 Graviton4 Lean 4 CI & Reproducible Benchmark Suite",
+        "description": "12-month continuous verification of Lean 4 (--trust=0) proofs and zero-dependency Python test suites.",
+        "amount": 1000,
+        "currency": "USD",
+        "frequency": "one-time",
+        "channels": [
+          "aws-oss-credits-channel",
+          "github-sponsors-channel"
+        ]
+      },
+      {
+        "guid": "floss-fund-tgaba-15k",
         "status": "active",
         "name": "Temporal GABA Memory Open Infrastructure (FLOSS/fund Tier)",
         "description": "Annual open-source maintenance, deterministic Python and Lean 4 CI verification, and public agent memory benchmarks.",
@@ -57,7 +82,8 @@
         "currency": "USD",
         "frequency": "yearly",
         "channels": [
-          "direct-bank-usd"
+          "direct-bank-usd",
+          "github-sponsors-channel"
         ]
       },
       {
@@ -69,6 +95,7 @@
         "currency": "USD",
         "frequency": "one-time",
         "channels": [
+          "github-sponsors-channel",
           "direct-bank-usd"
         ]
       }
