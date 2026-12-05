@@ -22,6 +22,7 @@ from .engine import (
     tokenize_text,
 )
 from .sheaf_coboundary import CellularSheafCoboundaryAuditor, SheafEdge, SheafNode
+from .simpson_guard import matlach_weighted_3group_witness, zero_within_pure_composition_witness
 from .sunflower_frustration import FindingRecord, FrustrationCutAuditor, HypothesisEdge, SunflowerMemoryPruner
 
 
@@ -283,6 +284,7 @@ def main(argv: List[str] | None = None) -> int:
     sub.add_parser("demo", help="Run self-contained causal GABA + Vendi + PSD verification demo")
     sub.add_parser("demo-v1", help="Run integrated v1.0.0 6-layer bi-temporal, sheaf & crowding showcase")
     sub.add_parser("self-test", help="Run deterministic end-to-end invariant self-test across all layers")
+    sub.add_parser("simpson-audit", help="Run exact-rational weighted Simpson covariance decomposition audit")
     sub.add_parser("version", help="Print package version")
     args = parser.parse_args(argv)
 
@@ -292,6 +294,14 @@ def main(argv: List[str] | None = None) -> int:
         return 0 if res["self_test_passed"] else 1
     if args.cmd == "version":
         print(__version__)
+        return 0
+    if args.cmd == "simpson-audit":
+        payload = {
+            "version": __version__,
+            "matlach_weighted_3group": matlach_weighted_3group_witness().to_summary_dict(),
+            "zero_within_pure_composition": zero_within_pure_composition_witness().to_summary_dict(),
+        }
+        print(json.dumps(payload, indent=2, ensure_ascii=False))
         return 0
     if args.cmd == "demo-v1":
         print(json.dumps(_run_demo_v1(), indent=2, ensure_ascii=False))

@@ -85,6 +85,18 @@ from .neon_pgvector_backend import (
     load_neon_schema_sql,
 )
 
+from .simpson_guard import (
+    IncumbentCandidate,
+    SimpsonAuditReport,
+    StratumIncumbentSelection,
+    WeightedObs,
+    audit_stratified_memory_pool,
+    decompose_weighted_groups,
+    matlach_weighted_3group_witness,
+    select_simpson_safe_incumbent_stratum,
+    zero_within_pure_composition_witness,
+)
+
 __version__ = "1.0.0"
 
 __all__ = [
@@ -165,4 +177,14 @@ __all__ = [
     "NeonRevisionReceipt",
     "NeonScoredCandidate",
     "load_neon_schema_sql",
+    # Weighted Law of Total Covariance & Simpson Guard
+    "IncumbentCandidate",
+    "SimpsonAuditReport",
+    "StratumIncumbentSelection",
+    "WeightedObs",
+    "audit_stratified_memory_pool",
+    "decompose_weighted_groups",
+    "matlach_weighted_3group_witness",
+    "select_simpson_safe_incumbent_stratum",
+    "zero_within_pure_composition_witness",
 ]

@@ -64,6 +64,7 @@ flowchart TD
 |---|---:|---|---|
 | `formal/TemporalGabaBitemporalCrowding.lean` | `25` (`20` main + `5` helper) | `propext` only (`0 sorryAx`, `0 Classical.choice`, compiles `< 1.5s`) | Jensen–Lomet future-append/close/revise horizon invariance (`asOfTx_future_append_invariant`, `asOfTx_future_close_invariant`), zero-gap supersession uniqueness (`supersede_preserves_coverage`), 3-way Allen valid-time split partition, crowding starvation (`unfiltered_topK_starves_when_tombstones_ge_k`), `k + m` over-fetch recovery (`overfetch_k_plus_m_guarantees_active_head`), fixed-point RRF antitonicity (`rrfTerm_antitone_rank`), and saturating causal GABA soundness (`gabaInhibit_le_base`, `rrfFuse4_monotone_and_causalGaba_sound`). |
 | `formal/EpistemicDAGSoundness.lean` | `36` (`22` main + `14` helper) | Standard kernel (`0 sorryAx`) | 9-D dimensional epistemic algebra (`DimVec9`), Minkowski–Bienaymé variance decomposition, `Z^9` holonomy obstruction, and DAG Neumann/Bellman DP uniqueness. |
+| `formal/Konu10GeneralWeightedSimpsonCovDecomp.lean` | `14` (`12` universal + `2` rational witnesses) | Standard kernel (`propext`, `Classical.choice`, `Quot.sound`; no `sorry`, no external imports) | Universal Weighted Law of Total Covariance (`Cov_total = Cov_between + Cov_within`), Law of Total Variance, OLS slope convex decomposition, and exact necessary & sufficient Simpson sign-reversal conditions (`between_share >= 1` / `> 1`) for arbitrary finite weighted partitions (`simpson_guard.py`). |
 | `formal/Erdos23C5BlowupFrustration.lean` | `4` | `0` axioms (`by decide`, `0 sorryAx`) | Triangle-freeness and exact minimum spin-glass frustration `b_Delta(10) = 4` on the balanced blowup `C_5[I_2^5]`. |
 
 ---
@@ -105,6 +106,7 @@ lean --trust=0 -DwarningAsError=true formal/TemporalGabaBitemporalCrowding.lean
 lean --trust=0 -DwarningAsError=true formal/EpistemicDAGSoundness.lean
 lean --trust=0 -DwarningAsError=true formal/Erdos23C5BlowupFrustration.lean
 lean --trust=0 -DwarningAsError=true formal/TemporalGabaNeonBitemporalSoundness.lean
+lean --trust=0 -DwarningAsError=true formal/Konu10GeneralWeightedSimpsonCovDecomp.lean
 ```
 
 ### Minimal Python API Example
@@ -241,7 +243,8 @@ neonctl branches create --name agent-trial-1 --parent main
 8. **Rényi-2 Vendi Diversity:** Friedman, D., & Dieng, A. B. (2023). *The Vendi Score: A diversity evaluation metric for machine learning*. Transactions on Machine Learning Research (TMLR).
 9. **Delta-Systems & Spin-Glass Frustration:** Erdős, P., & Rado, R. (1960). *Intersection theorems for systems of sets*. Journal of the London Mathematical Society, 35(1), 85–90; and Toulouse, G. (1977). *Theory of the frustration effect in spin glasses: I*. Communications on Physics, 2(4), 115–119.
 10. **Cryptographic Provenance Standards:** Rundgren, A., Jordan, B., & Erdtman, S. (2020). *RFC 8785: JSON Canonicalization Scheme (JCS)*; and Laurie, B., Langley, A., & Kasper, E. (2013). *RFC 6962: Certificate Transparency* (Section 2.1, Merkle Hash Trees).
-11. **Binomial Tail Inequalities:** Hoeffding, W. (1963). *Probability inequalities for sums of bounded random variables*. Journal of the American Statistical Association, 58(301), 13–30; and Wilson, E. B. (1927). *Probable inference, the law of succession, and statistical inference*. JASA, 22(158), 209–212.
+11. **Weighted Simpson Paradox & Composition Reversals:** Simpson, E. H. (1951). *The interpretation of interaction in contingency tables*. JRSS-B, 13(2), 238-241; and Matlach, V., Kral, J., & Janecka, M. (2022). *Menzerath-Altmann law and Simpson's paradox*. IJMS, 23(3), 1569.
+12. **Binomial Tail Inequalities:** Hoeffding, W. (1963). *Probability inequalities for sums of bounded random variables*. Journal of the American Statistical Association, 58(301), 13–30; and Wilson, E. B. (1927). *Probable inference, the law of succession, and statistical inference*. JASA, 22(158), 209–212.
 
 ---
 
