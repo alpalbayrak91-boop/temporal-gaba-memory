@@ -144,6 +144,8 @@ def decompose_weighted_groups(
     """Compute exact-rational Law of Total Covariance & Simpson diagnostics for arbitrary K groups."""
     if not groups:
         raise ValueError("groups must be non-empty")
+    if isinstance(float_scale, bool) or not isinstance(float_scale, int):
+        raise TypeError("float_scale must be a positive int")
     if float_scale <= 0:
         raise ValueError("float_scale must be strictly positive")
 
@@ -155,13 +157,14 @@ def decompose_weighted_groups(
         rows: List[WeightedObs] = []
         for item in grp:
             if isinstance(item, WeightedObs):
-                w, x, y = item.w, item.x, item.y
+                raw_w, raw_x, raw_y = item.w, item.x, item.y
             else:
                 if len(item) != 3:
                     raise ValueError(f"observation in group {gi} must have length 3")
-                w = _to_exact_fraction(item[0], float_scale=float_scale)
-                x = _to_exact_fraction(item[1], float_scale=float_scale)
-                y = _to_exact_fraction(item[2], float_scale=float_scale)
+                raw_w, raw_x, raw_y = item[0], item[1], item[2]
+            w = _to_exact_fraction(raw_w, float_scale=float_scale)
+            x = _to_exact_fraction(raw_x, float_scale=float_scale)
+            y = _to_exact_fraction(raw_y, float_scale=float_scale)
             if w <= 0:
                 raise ValueError(f"weight must be strictly positive, got {w} in group {gi}")
             rows.append(WeightedObs(w=w, x=x, y=y))
@@ -368,3 +371,44 @@ def zero_within_pure_composition_witness() -> SimpsonAuditReport:
     g1 = [(1, 1, 280), (1, 2, 280), (1, 3, 280)]
     g2 = [(1, 5, 38), (1, 10, 38)]
     return decompose_weighted_groups([g1, g2])
+
+def center_weighted_groups(
+    groups: Sequence[Sequence[Union[WeightedObs, Tuple[NumericInput, NumericInput, NumericInput]]]],
+    *,
+    float_scale: int = 1_000_000,
+) -> List[List[WeightedObs]]:
+    """Center each stratum around its own weighted centroid (Python companion to Lean centerPart).
+
+    Guarantees exact zero centroids per stratum, cov_between == 0, and cov_total == cov_within,
+    eliminating bidirectional Simpson sign reversals (Lean Theorems 17-20).
+    """
+    if not groups:
+        raise ValueError("groups must be non-empty")
+    if isinstance(float_scale, bool) or not isinstance(float_scale, int):
+        raise TypeError("float_scale must be a positive int")
+    if float_scale <= 0:
+        raise ValueError("float_scale must be strictly positive")
+
+    centered: List[List[WeightedObs]] = []
+    for gi, grp in enumerate(groups):
+        if not grp:
+            raise ValueError(f"group {gi} is empty")
+        rows: List[WeightedObs] = []
+        for item in grp:
+            if isinstance(item, WeightedObs):
+                raw_w, raw_x, raw_y = item.w, item.x, item.y
+            else:
+                if len(item) != 3:
+                    raise ValueError(f"observation in group {gi} must have length 3")
+                raw_w, raw_x, raw_y = item[0], item[1], item[2]
+            w = _to_exact_fraction(raw_w, float_scale=float_scale)
+            x = _to_exact_fraction(raw_x, float_scale=float_scale)
+            y = _to_exact_fraction(raw_y, float_scale=float_scale)
+            if w <= 0:
+                raise ValueError(f"weight must be strictly positive, got {w} in group {gi}")
+            rows.append(WeightedObs(w=w, x=x, y=y))
+        wg = sum((o.w for o in rows), Fraction(0))
+        mxg = sum((o.w * o.x for o in rows), Fraction(0)) / wg
+        myg = sum((o.w * o.y for o in rows), Fraction(0)) / wg
+        centered.append([WeightedObs(w=o.w, x=o.x - mxg, y=o.y - myg) for o in rows])
+    return centered
