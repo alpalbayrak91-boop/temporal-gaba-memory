@@ -1,4 +1,4 @@
-"""Stdlib unittest suite for IS-AHORTAZ-97DC2B (Temporal-GABA-Memory & Multi-Hub Logistics Sandpile Gate).
+"""Stdlib unittest suite for IS-TASK-97DC2B (Temporal-GABA-Memory & Multi-Hub Logistics Sandpile Gate).
 
 # agy-aile3 2026-12-01: replace pytest import with pure stdlib unittest.TestCase so zero-dep CI passes on py310/311/312
 """
