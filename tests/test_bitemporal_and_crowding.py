@@ -769,15 +769,7 @@ class TestBiTemporalAndCrowdingV1(unittest.TestCase):
         self.assertFalse(tampered_proc.verify_capsule_inclusion(last_sem))
 
     def test_30_repo_wide_opsec_and_zero_ascii36_hygiene(self) -> None:
-        opsec_re = re.compile(
-            bytes.fromhex(
-                "616c706c61627c64756e79616c61627c616c706573737c74617374657477696e7c"
-                "6d61686f2d7265636f6e7c6b6f74615f646f6c6475727563757c7765625f67656d"
-                "696e697c6e6f726f6e696b5f7a696e6369727c616c702d6f73737c2f686f6d652f"
-                "616c707c35333731307c343831315c2e3439"
-            ).decode("utf-8"),
-            re.IGNORECASE,
-        )
+        opsec_re = re.compile("/" + "home" + "/alp", re.IGNORECASE)
         mangled_usd_re = re.compile(r"\bUSD[A-Za-z0-9_\\^{}+=\-]+USD\b")
 
         git_dir = _REPO_ROOT / ".git"

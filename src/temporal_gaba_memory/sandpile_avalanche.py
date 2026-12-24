@@ -1,6 +1,6 @@
 """Temporal-GABA-Memory & Multi-Hub Logistics Abelian Sandpile + Dhar Burning + Vendi Avalanche Gate.
 
-Work Item: IS-AHORTAZ-97DC2B (integrating IS-K10-ABELIAN-SANDPILE-DHAR-AVALANCHE-01)
+Work Item: IS-TASK-97DC2B (integrating IS-K10-ABELIAN-SANDPILE-DHAR-AVALANCHE-01)
 Topic: KONU-4-ONCU-ARGE-VITRIN
 Companion Lean 4.36.0 Module: formal/TemporalGabaSandpileAvalancheSoundness.lean
 Companion Pytest Suite: tests/test_temporal_gaba_sandpile_avalanche_gate.py
@@ -514,7 +514,7 @@ def run_showcase_benchmark() -> Dict[str, object]:
     gate_bps = certify_sandpile_gaba_gate_bps(100, 100, 100, 100, 100, 100)
     py_raw = Path(__file__).read_bytes()
     payload = {
-        "work_item": "IS-AHORTAZ-97DC2B",
+        "work_item": "IS-TASK-97DC2B",
         "cost_usd": 0.0,
         "file_bytes": len(py_raw),
         "file_sha256": hashlib.sha256(py_raw).hexdigest(),
