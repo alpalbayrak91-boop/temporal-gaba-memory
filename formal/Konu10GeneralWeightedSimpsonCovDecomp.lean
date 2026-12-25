@@ -5,7 +5,18 @@ Law of Total Variance, OLS Slope Convex Combination, and Exact Necessary & Suffi
 Simpson Sign-Reversal Theorems for Arbitrary Finite Weighted Partitions (arbitrary K groups,
 arbitrary group sizes n_k, arbitrary non-zero rational weights w_i).
 
-Zero external imports, zero sorry, zero custom axioms.
+Zero external imports, zero sorry, zero custom axioms, zero decide.
+
+Scope (what this file proves vs. does not prove):
+- PROVES: Universal exact-rational (Rat) algebraic identities for arbitrary finite
+  partitions G : List (List WeightedObs) with non-zero group and total weights: Weighted Law
+  of Total Covariance, Law of Total Variance, OLS slope convex decomposition, bidirectional
+  (negative-pooled and positive-pooled) necessary & sufficient Simpson sign-reversal conditions
+  and between-share bounds (>= 1, > 1), and stratum-centering deconfounding soundness
+  (covBetween (centerPart G) = 0, covTotal (centerPart G) = covWithin G, Simpson impossibility),
+  plus two concrete rational witnesses.
+- DOES NOT PROVE: IEEE-754 floating-point rounding bounds, infinite/continuous measure
+  spaces, or causal identification outside finite weighted stratification.
 -/
 
 namespace Konu10GeneralWeightedSimpson
@@ -483,6 +494,235 @@ theorem zero_within_pure_composition_witness :
     grpX, grpY, grpW]
   grind
 
+
+/-! ### Theorems 13-16: Symmetric Positive-Pooled Simpson Sign-Reversal -/
+
+private theorem rat_pos_div_pos_ge_one (a b : Rat) (hb : 0 < b) (hab : b ≤ a) : 1 ≤ a / b := by
+  have hbne : b ≠ 0 := by grind
+  have hinv_pos : 0 < b⁻¹ := Rat.inv_pos.mpr hb
+  have hsub : 0 ≤ a - b := by grind
+  have h1 : 0 ≤ (a - b) * b⁻¹ := Rat.mul_nonneg hsub (by grind)
+  have h2 : 0 ≤ a * b⁻¹ - b * b⁻¹ := by grind
+  rw [Rat.mul_inv_cancel b hbne] at h2
+  rw [Rat.div_def]
+  grind
+
+private theorem rat_pos_div_pos_gt_one (a b : Rat) (hb : 0 < b) (hab : b < a) : 1 < a / b := by
+  have hbne : b ≠ 0 := by grind
+  have hinv_pos : 0 < b⁻¹ := Rat.inv_pos.mpr hb
+  have hsub : 0 < a - b := by grind
+  have h1 : 0 < (a - b) * b⁻¹ := Rat.mul_pos hsub hinv_pos
+  have h2 : 0 < a * b⁻¹ - b * b⁻¹ := by grind
+  rw [Rat.mul_inv_cancel b hbne] at h2
+  rw [Rat.div_def]
+  grind
+
+/-- Theorem 13: Necessary & sufficient condition for positive-pooled Simpson sign reversal. -/
+theorem simpson_pos_sign_reversal_iff (G : List (List WeightedObs))
+    (hW : partW G ≠ 0) (hG : ∀ g ∈ G, grpW g ≠ 0) :
+    0 < covTotal G ↔ -covWithin G < covBetween G := by
+  rw [cov_total_eq_between_plus_within G hW hG]
+  grind
+
+/-- Theorem 14: Under non-positive within-group covariance, positive pooled covariance
+    forces strictly positive between-group covariance of magnitude at least Cov_total. -/
+theorem simpson_necessary_positive_between (G : List (List WeightedObs))
+    (hW : partW G ≠ 0) (hG : ∀ g ∈ G, grpW g ≠ 0)
+    (hw_nonpos : covWithin G ≤ 0) (htot_pos : 0 < covTotal G) :
+    0 < covBetween G ∧ covTotal G ≤ covBetween G := by
+  have hdec := cov_total_eq_between_plus_within G hW hG
+  grind
+
+/-- Theorem 15: Positive-pooled Simpson between-share bound (>= 1) when Cov_within <= 0 and Cov_total > 0. -/
+theorem simpson_pos_between_share_ge_one (G : List (List WeightedObs))
+    (hW : partW G ≠ 0) (hG : ∀ g ∈ G, grpW g ≠ 0)
+    (hw_nonpos : covWithin G ≤ 0) (htot_pos : 0 < covTotal G) :
+    1 ≤ covBetween G / covTotal G := by
+  have hdec := cov_total_eq_between_plus_within G hW hG
+  exact rat_pos_div_pos_ge_one (covBetween G) (covTotal G) htot_pos (by grind)
+
+/-- Theorem 16: Strict positive-pooled Simpson between-share bound (> 1) when Cov_within < 0 and Cov_total > 0. -/
+theorem simpson_pos_between_share_gt_one (G : List (List WeightedObs))
+    (hW : partW G ≠ 0) (hG : ∀ g ∈ G, grpW g ≠ 0)
+    (hw_neg : covWithin G < 0) (htot_pos : 0 < covTotal G) :
+    1 < covBetween G / covTotal G := by
+  have hdec := cov_total_eq_between_plus_within G hW hG
+  exact rat_pos_div_pos_gt_one (covBetween G) (covTotal G) htot_pos (by grind)
+
+/-! ### Theorems 17-20: Universal Stratum-Centering Deconfounding Soundness -/
+
+/-- Shift an observation (w, x, y) by (-mx, -my). -/
+def shiftObs (mx my : Rat) (o : WeightedObs) : WeightedObs :=
+  ⟨o.w, o.x - mx, o.y - my⟩
+
+/-- Center a group around its own weighted centroid (grpX g / grpW g, grpY g / grpW g). -/
+def centerGroup (g : List WeightedObs) : List WeightedObs :=
+  g.map (shiftObs (grpX g / grpW g) (grpY g / grpW g))
+
+/-- Stratum-centered partition matching select_simpson_safe_incumbent_stratum. -/
+def centerPart (G : List (List WeightedObs)) : List (List WeightedObs) :=
+  G.map centerGroup
+
+private theorem grpW_shift (mx my : Rat) (g : List WeightedObs) :
+    grpW (g.map (shiftObs mx my)) = grpW g := by
+  induction g with
+  | nil => rfl
+  | cons o rest ih => simp [grpW, shiftObs, ih]
+
+private theorem grpX_shift (mx my : Rat) (g : List WeightedObs) :
+    grpX (g.map (shiftObs mx my)) = grpX g - mx * grpW g := by
+  induction g with
+  | nil => simp [grpX, grpW]; grind
+  | cons o rest ih => simp [grpX, grpW, shiftObs, ih]; grind
+
+private theorem grpY_shift (mx my : Rat) (g : List WeightedObs) :
+    grpY (g.map (shiftObs mx my)) = grpY g - my * grpW g := by
+  induction g with
+  | nil => simp [grpY, grpW]; grind
+  | cons o rest ih => simp [grpY, grpW, shiftObs, ih]; grind
+
+private theorem grpXY_shift (mx my : Rat) (g : List WeightedObs) :
+    grpXY (g.map (shiftObs mx my)) = grpCenteredSXY mx my g := by
+  induction g with
+  | nil => rfl
+  | cons o rest ih => simp [grpXY, grpCenteredSXY, shiftObs, ih]
+
+private theorem grpW_centerGroup (g : List WeightedObs) :
+    grpW (centerGroup g) = grpW g :=
+  grpW_shift _ _ g
+
+private theorem grpX_centerGroup (g : List WeightedObs) (hw : grpW g ≠ 0) :
+    grpX (centerGroup g) = 0 := by
+  unfold centerGroup
+  rw [grpX_shift, rat_div_mul_assoc, Rat.mul_comm (grpX g) (grpW g), ← rat_mul_div_assoc]
+  have h1 : grpW g * (grpX g / grpW g) = grpX g := rat_mul_div_cancel (grpX g) (grpW g) hw
+  rw [h1]; grind
+
+private theorem grpY_centerGroup (g : List WeightedObs) (hw : grpW g ≠ 0) :
+    grpY (centerGroup g) = 0 := by
+  unfold centerGroup
+  rw [grpY_shift, rat_div_mul_assoc, Rat.mul_comm (grpY g) (grpW g), ← rat_mul_div_assoc]
+  have h1 : grpW g * (grpY g / grpW g) = grpY g := rat_mul_div_cancel (grpY g) (grpW g) hw
+  rw [h1]; grind
+
+private theorem grpWithinSXY_centerGroup (g : List WeightedObs) (hw : grpW g ≠ 0) :
+    grpWithinSXY (centerGroup g) = grpWithinSXY g := by
+  have hwc : grpW (centerGroup g) ≠ 0 := by rw [grpW_centerGroup]; exact hw
+  rw [group_centered_sxy_eq (centerGroup g) hwc, grpX_centerGroup g hw, grpY_centerGroup g hw]
+  have hxy : grpXY (centerGroup g) = grpWithinSXY g := by
+    unfold centerGroup grpWithinSXY
+    exact grpXY_shift _ _ g
+  rw [hxy]
+  have hz : (0 : Rat) * 0 / grpW (centerGroup g) = 0 := by rw [Rat.div_def]; grind
+  rw [hz]; grind
+
+private theorem partW_centerPart (G : List (List WeightedObs)) :
+    partW (centerPart G) = partW G := by
+  induction G with
+  | nil => rfl
+  | cons g gs ih =>
+      unfold centerPart at ih ⊢
+      simp only [List.map, partW, grpW_centerGroup, ih]
+
+private theorem partX_centerPart (G : List (List WeightedObs)) (hG : ∀ g ∈ G, grpW g ≠ 0) :
+    partX (centerPart G) = 0 := by
+  induction G with
+  | nil => rfl
+  | cons g gs ih =>
+      have hgw : grpW g ≠ 0 := hG g (List.Mem.head gs)
+      have hgs : ∀ g' ∈ gs, grpW g' ≠ 0 := fun g' hm => hG g' (List.Mem.tail g hm)
+      unfold centerPart at ih ⊢
+      simp only [List.map, partX, grpX_centerGroup g hgw, ih hgs]; grind
+
+private theorem partY_centerPart (G : List (List WeightedObs)) (hG : ∀ g ∈ G, grpW g ≠ 0) :
+    partY (centerPart G) = 0 := by
+  induction G with
+  | nil => rfl
+  | cons g gs ih =>
+      have hgw : grpW g ≠ 0 := hG g (List.Mem.head gs)
+      have hgs : ∀ g' ∈ gs, grpW g' ≠ 0 := fun g' hm => hG g' (List.Mem.tail g hm)
+      unfold centerPart at ih ⊢
+      simp only [List.map, partY, grpY_centerGroup g hgw, ih hgs]; grind
+
+private theorem partBetweenCross_centerPart (G : List (List WeightedObs)) (hG : ∀ g ∈ G, grpW g ≠ 0) :
+    partBetweenCross (centerPart G) = 0 := by
+  induction G with
+  | nil => rfl
+  | cons g gs ih =>
+      have hgw : grpW g ≠ 0 := hG g (List.Mem.head gs)
+      have hgs : ∀ g' ∈ gs, grpW g' ≠ 0 := fun g' hm => hG g' (List.Mem.tail g hm)
+      unfold centerPart at ih ⊢
+      simp only [List.map, partBetweenCross, grpX_centerGroup g hgw, grpY_centerGroup g hgw, ih hgs]
+      have hz : (0 : Rat) * 0 / grpW (centerGroup g) = 0 := by rw [Rat.div_def]; grind
+      rw [hz]; grind
+
+private theorem sxyWithin_centerPart (G : List (List WeightedObs)) (hG : ∀ g ∈ G, grpW g ≠ 0) :
+    sxyWithin (centerPart G) = sxyWithin G := by
+  induction G with
+  | nil => rfl
+  | cons g gs ih =>
+      have hgw : grpW g ≠ 0 := hG g (List.Mem.head gs)
+      have hgs : ∀ g' ∈ gs, grpW g' ≠ 0 := fun g' hm => hG g' (List.Mem.tail g hm)
+      unfold centerPart at ih ⊢
+      simp only [List.map, sxyWithin, grpWithinSXY_centerGroup g hgw, ih hgs]
+
+private theorem centerPart_grpW_ne_zero (G : List (List WeightedObs)) (hG : ∀ g ∈ G, grpW g ≠ 0) :
+    ∀ g' ∈ centerPart G, grpW g' ≠ 0 := by
+  intro g' hg'
+  simp only [centerPart, List.mem_map] at hg'
+  rcases hg' with ⟨g, hg, rfl⟩
+  rw [grpW_centerGroup]
+  exact hG g hg
+
+/-- Theorem 17: Stratum centering preserves total weight and zeroes all partition centroids and between-cross terms. -/
+theorem centerPart_zero_centroids (G : List (List WeightedObs)) (hG : ∀ g ∈ G, grpW g ≠ 0) :
+    partW (centerPart G) = partW G ∧
+    partX (centerPart G) = 0 ∧
+    partY (centerPart G) = 0 ∧
+    partBetweenCross (centerPart G) = 0 :=
+  ⟨partW_centerPart G, partX_centerPart G hG, partY_centerPart G hG, partBetweenCross_centerPart G hG⟩
+
+/-- Theorem 18: Stratum centering annihilates between-group SXY and between-group covariance. -/
+theorem centerPart_covBetween_eq_zero (G : List (List WeightedObs))
+    (hW : partW G ≠ 0) (hG : ∀ g ∈ G, grpW g ≠ 0) :
+    sxyBetween (centerPart G) = 0 ∧ covBetween (centerPart G) = 0 := by
+  have hWc : partW (centerPart G) ≠ 0 := by rw [partW_centerPart]; exact hW
+  have hGc := centerPart_grpW_ne_zero G hG
+  have hsxy : sxyBetween (centerPart G) = 0 := by
+    rw [between_centered_sxy_eq (centerPart G) hWc hGc,
+        partBetweenCross_centerPart G hG, partX_centerPart G hG, partY_centerPart G hG]
+    have hz : (0 : Rat) * 0 / partW (centerPart G) = 0 := by rw [Rat.div_def]; grind
+    rw [hz]; grind
+  refine ⟨hsxy, ?_⟩
+  unfold covBetween
+  rw [hsxy, Rat.div_def]; grind
+
+/-- Theorem 19: Stratum centering preserves within-group covariance and makes pooled covariance equal to within-group covariance. -/
+theorem centerPart_covTotal_eq_covWithin (G : List (List WeightedObs))
+    (hW : partW G ≠ 0) (hG : ∀ g ∈ G, grpW g ≠ 0) :
+    sxyWithin (centerPart G) = sxyWithin G ∧
+    covWithin (centerPart G) = covWithin G ∧
+    covTotal (centerPart G) = covWithin G := by
+  have hWc : partW (centerPart G) ≠ 0 := by rw [partW_centerPart]; exact hW
+  have hGc := centerPart_grpW_ne_zero G hG
+  have hsw : sxyWithin (centerPart G) = sxyWithin G := sxyWithin_centerPart G hG
+  have hcw : covWithin (centerPart G) = covWithin G := by
+    unfold covWithin
+    rw [hsw, partW_centerPart]
+  have hcb : covBetween (centerPart G) = 0 := (centerPart_covBetween_eq_zero G hW hG).2
+  have hct : covTotal (centerPart G) = covWithin G := by
+    rw [cov_total_eq_between_plus_within (centerPart G) hWc hGc, hcb, hcw]; grind
+  exact ⟨hsw, hcw, hct⟩
+
+/-- Theorem 20: Bidirectional Simpson sign reversal is algebraically impossible after stratum centering. -/
+theorem centerPart_simpson_impossible (G : List (List WeightedObs))
+    (hW : partW G ≠ 0) (hG : ∀ g ∈ G, grpW g ≠ 0) :
+    ¬(0 ≤ covWithin (centerPart G) ∧ covTotal (centerPart G) < 0) ∧
+    ¬(covWithin (centerPart G) ≤ 0 ∧ 0 < covTotal (centerPart G)) := by
+  have ⟨_, hcw, hct⟩ := centerPart_covTotal_eq_covWithin G hW hG
+  rw [hcw, hct]
+  constructor <;> intro h <;> grind
+
 #print axioms group_centered_sxy_eq
 #print axioms total_centered_sxy_eq
 #print axioms between_centered_sxy_eq
@@ -497,5 +737,14 @@ theorem zero_within_pure_composition_witness :
 #print axioms simpson_slope_reversal_iff
 #print axioms matlach_weighted_3group_simpson_witness
 #print axioms zero_within_pure_composition_witness
+
+#print axioms simpson_pos_sign_reversal_iff
+#print axioms simpson_necessary_positive_between
+#print axioms simpson_pos_between_share_ge_one
+#print axioms simpson_pos_between_share_gt_one
+#print axioms centerPart_zero_centroids
+#print axioms centerPart_covBetween_eq_zero
+#print axioms centerPart_covTotal_eq_covWithin
+#print axioms centerPart_simpson_impossible
 
 end Konu10GeneralWeightedSimpson

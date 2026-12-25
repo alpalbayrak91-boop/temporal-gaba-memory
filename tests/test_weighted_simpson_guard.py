@@ -18,6 +18,7 @@ from temporal_gaba_memory import (
     StratumIncumbentSelection,
     WeightedObs,
     audit_stratified_memory_pool,
+    center_weighted_groups,
     decompose_weighted_groups,
     matlach_weighted_3group_witness,
     select_simpson_safe_incumbent_stratum,
@@ -159,6 +160,7 @@ class TestWeightedSimpsonGuard(unittest.TestCase):
         self.assertIsNone(re.search(r"\bsorry\b", uncommented))
         self.assertIsNone(re.search(r"\badmit\b", uncommented))
         self.assertIsNone(re.search(r"\baxiom\b", uncommented))
+        self.assertIsNone(re.search(r"\bdecide\b", uncommented))
         expected_theorems = [
             "group_centered_sxy_eq",
             "total_centered_sxy_eq",
@@ -174,9 +176,67 @@ class TestWeightedSimpsonGuard(unittest.TestCase):
             "simpson_slope_reversal_iff",
             "matlach_weighted_3group_simpson_witness",
             "zero_within_pure_composition_witness",
+            "simpson_pos_sign_reversal_iff",
+            "simpson_necessary_positive_between",
+            "simpson_pos_between_share_ge_one",
+            "simpson_pos_between_share_gt_one",
+            "centerPart_zero_centroids",
+            "centerPart_covBetween_eq_zero",
+            "centerPart_covTotal_eq_covWithin",
+            "centerPart_simpson_impossible",
         ]
         for thm in expected_theorems:
             self.assertIn(f"theorem {thm}", src)
+
+
+
+    def test_weighted_obs_and_float_scale_fail_closed_hardening(self) -> None:
+        with self.assertRaises(TypeError):
+            decompose_weighted_groups([[WeightedObs(True, 1, 2), WeightedObs(1, 2, 4)]])  # type: ignore[arg-type]
+        with self.assertRaises(ValueError):
+            decompose_weighted_groups([[WeightedObs(float("nan"), 1.0, 2.0)]])  # type: ignore[arg-type]
+        with self.assertRaises(TypeError):
+            decompose_weighted_groups([[(1.0, 1.0, 2.0)]], float_scale=True)  # type: ignore[arg-type]
+        rep_float = decompose_weighted_groups([[WeightedObs(0.1, 0.2, 0.3), WeightedObs(0.2, 0.4, 0.7)]])  # type: ignore[arg-type]
+        self.assertIsInstance(rep_float.total_weight, Fraction)
+        self.assertEqual(rep_float.total_weight, Fraction(3, 10))
+
+    def test_positive_pooled_simpson_reversal_symmetry(self) -> None:
+        groups = [
+            [(Fraction(1, 1), 1, -20), (Fraction(1, 2), 2, -22), (Fraction(1, 3), 3, -25)],
+            [(Fraction(1, 4), 4, -10), (Fraction(1, 6), 6, -12)],
+            [(Fraction(1, 8), 8, -4), (Fraction(1, 10), 10, -5), (Fraction(1, 12), 12, -6), (Fraction(1, 15), 15, -7)],
+        ]
+        rep = decompose_weighted_groups(groups)
+        self.assertTrue(all(v < 0 for v in rep.per_group_sxy))
+        self.assertLess(rep.cov_within, 0)
+        self.assertGreater(rep.cov_total, 0)
+        self.assertGreater(rep.cov_between, rep.cov_total)
+        self.assertIsNotNone(rep.between_share)
+        self.assertGreater(rep.between_share, Fraction(1, 1))
+        self.assertTrue(rep.simpson_reversal_pos_pooled)
+        self.assertFalse(rep.simpson_reversal_neg_pooled)
+        self.assertTrue(rep.stratum_confounding_alert)
+
+    def test_stratum_centering_annihilates_between_cov_and_simpson(self) -> None:
+        raw = [
+            [(Fraction(1, 1), 1, 20), (Fraction(1, 2), 2, 22), (Fraction(1, 3), 3, 25)],
+            [(Fraction(1, 4), 4, 10), (Fraction(1, 6), 6, 12)],
+            [(Fraction(1, 8), 8, 4), (Fraction(1, 10), 10, 5), (Fraction(1, 12), 12, 6), (Fraction(1, 15), 15, 7)],
+        ]
+        orig = decompose_weighted_groups(raw)
+        centered = center_weighted_groups(raw)
+        rep = decompose_weighted_groups(centered)
+        self.assertEqual(rep.total_weight, orig.total_weight)
+        self.assertEqual(rep.mean_x, Fraction(0, 1))
+        self.assertEqual(rep.mean_y, Fraction(0, 1))
+        self.assertEqual(rep.sxy_between, Fraction(0, 1))
+        self.assertEqual(rep.cov_between, Fraction(0, 1))
+        self.assertEqual(rep.cov_within, orig.cov_within)
+        self.assertEqual(rep.cov_total, orig.cov_within)
+        self.assertFalse(rep.simpson_reversal_neg_pooled)
+        self.assertFalse(rep.simpson_reversal_pos_pooled)
+        self.assertFalse(rep.stratum_confounding_alert)
 
 
 if __name__ == "__main__":
